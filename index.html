@@ -1,13 +1,331 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Мои ништяки</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;color:#fff;background:linear-gradient(160deg,#141433,#2b1655 55%,#0d2a45) fixed;padding:20px 16px 40px}
+main{max-width:440px;margin:0 auto}
+h1{font-size:26px;margin-bottom:4px}
+h2{font-size:22px;margin:14px 0}
+.sub{opacity:.65;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{height:116px;border:0;border-radius:20px;color:#fff;font-size:15px;font-weight:600;box-shadow:0 8px 20px #0005}
+.tile span{display:block;font-size:38px;margin-bottom:8px}
+.screen{display:none}.screen.active{display:block;animation:in .25s}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+button{cursor:pointer}button:active{transform:scale(.96)}
+.btn{width:100%;padding:14px;margin-top:10px;border:0;border-radius:14px;font-size:16px;font-weight:600;color:#fff;background:linear-gradient(90deg,#7b5cff,#2eb8ff)}
+.back{border:0;background:#fff2;color:#fff;border-radius:12px;padding:9px 16px;font-size:15px}
+input,textarea,select{width:100%;padding:13px;margin-top:10px;border:1px solid #fff3;border-radius:14px;background:#0004;color:#fff;font-size:16px}
+option{color:#000}textarea{min-height:110px;resize:vertical}
+.box{margin-top:12px;padding:16px;border-radius:14px;background:#fff1;min-height:56px;word-break:break-word;white-space:pre-wrap}
+.row{display:flex;gap:10px;align-items:center}
+#display{text-align:right;font-size:32px;min-height:76px;overflow-x:auto}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.keys button{padding:18px 0;border:0;border-radius:16px;background:#fff2;color:#fff;font-size:22px}
+.keys .op{background:#7b5cff}.keys .eq{background:#ff8a3d}
+canvas#snake{display:block;width:100%;border-radius:16px;background:#07101f;touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(3,72px);justify-content:center;gap:8px;margin-top:12px}
+.pad button{height:56px;border:0;border-radius:16px;background:#fff2;color:#fff;font-size:24px}
+#qr{display:flex;justify-content:center;margin-top:12px}
+#qr img,#qr canvas{border:10px solid #fff;border-radius:8px}
+.big{font-size:76px;text-align:center;padding:24px}
+</style>
 </head>
 <body>
-  <h1>Моё приложение</h1>
-  <button onclick="Telegram.WebApp.close()">Закрыть</button>
-  <script>Telegram.WebApp.ready();</script>
+<main>
+
+<section id="menu" class="screen active">
+  <h1 id="hello">Привет! 👋</h1>
+  <p class="sub">Что будем использовать?</p>
+  <div class="grid">
+    <button class="tile" data-go="calc" style="background:linear-gradient(135deg,#ff8a3d,#ff4f7b)"><span>🧮</span>Калькулятор</button>
+    <button class="tile" data-go="trans" style="background:linear-gradient(135deg,#2eb8ff,#3d6bff)"><span>🌍</span>Переводчик</button>
+    <button class="tile" data-go="scan" style="background:linear-gradient(135deg,#19c98b,#0e8f9e)"><span>📷</span>Сканер QR</button>
+    <button class="tile" data-go="make" style="background:linear-gradient(135deg,#7b5cff,#b44dff)"><span>🔳</span>Создать QR</button>
+    <button class="tile" data-go="game" style="background:linear-gradient(135deg,#5fcf3a,#1f9d55)"><span>🐍</span>Змейка</button>
+    <button class="tile" data-go="pass" style="background:linear-gradient(135deg,#f7b733,#e2681c)"><span>🔐</span>Пароли</button>
+    <button class="tile" data-go="notes" style="background:linear-gradient(135deg,#ff5fa2,#9b3fd1)"><span>📝</span>Заметки</button>
+    <button class="tile" data-go="luck" style="background:linear-gradient(135deg,#4e6cff,#26c6da)"><span>🎲</span>Удача</button>
+  </div>
+</section>
+
+<section id="calc" class="screen">
+  <button class="back">← Меню</button><h2>🧮 Калькулятор</h2>
+  <div id="display" class="box">0</div>
+  <div class="keys" id="keys"></div>
+</section>
+
+<section id="trans" class="screen">
+  <button class="back">← Меню</button><h2>🌍 Переводчик</h2>
+  <div class="row">
+    <select id="from"></select>
+    <button class="back" id="swap">⇄</button>
+    <select id="to"></select>
+  </div>
+  <textarea id="src" maxlength="150" placeholder="Введите текст (до 150 символов)"></textarea>
+  <button class="btn" id="doTrans">Перевести</button>
+  <div class="box" id="transOut"></div>
+</section>
+
+<section id="scan" class="screen">
+  <button class="back">← Меню</button><h2>📷 Сканер QR</h2>
+  <button class="btn" id="camera">Сканировать камерой</button>
+  <p class="sub" style="margin-top:16px">Или выберите картинку с QR-кодом:</p>
+  <input type="file" id="file" accept="image/*">
+  <div class="box" id="scanOut">Результат появится здесь</div>
+  <button class="btn" id="copyScan">Скопировать</button>
+</section>
+
+<section id="make" class="screen">
+  <button class="back">← Меню</button><h2>🔳 Создать QR</h2>
+  <input id="qrText" maxlength="200" placeholder="Текст или ссылка">
+  <button class="btn" id="doQr">Создать</button>
+  <div id="qr"></div>
+</section>
+
+<section id="game" class="screen">
+  <button class="back">← Меню</button><h2>🐍 Змейка</h2>
+  <p class="sub">Счёт: <b id="score">0</b> · Рекорд: <b id="best">0</b></p>
+  <canvas id="snake" width="320" height="320"></canvas>
+  <button class="btn" id="startGame">Играть</button>
+  <div class="pad">
+    <i></i><button data-d="0,-1">▲</button><i></i>
+    <button data-d="-1,0">◀</button><button data-d="0,1">▼</button><button data-d="1,0">▶</button>
+  </div>
+</section>
+
+<section id="pass" class="screen">
+  <button class="back">← Меню</button><h2>🔐 Генератор паролей</h2>
+  <p>Длина: <b id="lenVal">16</b></p>
+  <input type="range" id="len" min="8" max="32" value="16">
+  <div class="box" id="passOut"></div>
+  <button class="btn" id="doPass">Новый пароль</button>
+  <button class="btn" id="copyPass">Скопировать</button>
+</section>
+
+<section id="notes" class="screen">
+  <button class="back">← Меню</button><h2>📝 Заметки</h2>
+  <textarea id="note" style="min-height:260px" placeholder="Пишите здесь, сохраняется само"></textarea>
+</section>
+
+<section id="luck" class="screen">
+  <button class="back">← Меню</button><h2>🎲 Удача</h2>
+  <div class="box big" id="luckOut">✨</div>
+  <button class="btn" id="dice">Бросить кубик</button>
+  <button class="btn" id="coin">Подбросить монетку</button>
+  <button class="btn" id="ball">Да или нет?</button>
+</section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTg = tg && tg.platform !== "unknown";
+const load = k => { try { return localStorage.getItem(k) } catch { return null } };
+const save = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const buzz = () => { if (inTg && tg.isVersionAtLeast("6.1")) tg.HapticFeedback.impactOccurred("light") };
+
+if (tg) {
+  tg.ready(); tg.expand();
+  if (inTg && tg.isVersionAtLeast("7.7")) tg.disableVerticalSwipes();
+  const u = tg.initDataUnsafe.user;
+  if (u) $("hello").textContent = "Привет, " + u.first_name + "! 👋";
+}
+
+function go(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  if (id !== "game") stopGame();
+  window.scrollTo(0, 0); buzz();
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+document.querySelectorAll("section .back:first-child").forEach(b => b.onclick = () => go("menu"));
+
+function copy(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    const old = btn.textContent; btn.textContent = "Скопировано ✅";
+    setTimeout(() => btn.textContent = old, 1200);
+  }).catch(() => alert("Выделите текст и скопируйте вручную"));
+}
+
+/* Калькулятор */
+function calculate(s) {
+  const t = s.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").match(/\d*\.?\d+\.?|[-+*/()%]/g) || [];
+  let i = 0;
+  function atom() {
+    if (t[i] === "-") { i++; return -atom() }
+    let v;
+    if (t[i] === "(") { i++; v = sum(); if (t[i++] !== ")") throw 1 }
+    else { v = parseFloat(t[i++]); if (isNaN(v)) throw 1 }
+    while (t[i] === "%") { i++; v /= 100 }
+    return v;
+  }
+  function product() {
+    let v = atom();
+    while (t[i] === "*" || t[i] === "/") v = t[i++] === "*" ? v * atom() : v / atom();
+    return v;
+  }
+  function sum() {
+    let v = product();
+    while (t[i] === "+" || t[i] === "-") v = t[i++] === "+" ? v + product() : v - product();
+    return v;
+  }
+  const r = sum();
+  if (i !== t.length || !isFinite(r)) throw 1;
+  return String(+r.toPrecision(12));
+}
+let expr = "";
+["C","(",")","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","%","=","⌫"].forEach(k => {
+  const b = document.createElement("button");
+  b.textContent = k;
+  if ("÷×−+".includes(k)) b.className = "op";
+  if (k === "=") b.className = "eq";
+  if (k === "⌫") b.style.gridColumn = "span 4";
+  b.onclick = () => {
+    buzz();
+    if (expr === "Ошибка") expr = "";
+    if (k === "C") expr = "";
+    else if (k === "⌫") expr = expr.slice(0, -1);
+    else if (k === "=") { try { expr = calculate(expr) } catch { expr = "Ошибка" } }
+    else expr += k;
+    $("display").textContent = expr || "0";
+  };
+  $("keys").appendChild(b);
+});
+
+/* Переводчик */
+const langs = {ru:"Русский",en:"English",de:"Deutsch",fr:"Français",es:"Español",it:"Italiano",tr:"Türkçe","zh-CN":"中文",ja:"日本語"};
+for (const s of [$("from"), $("to")]) for (const [v, n] of Object.entries(langs)) s.add(new Option(n, v));
+$("to").value = "en";
+$("swap").onclick = () => { [$("from").value, $("to").value] = [$("to").value, $("from").value] };
+$("doTrans").onclick = async () => {
+  const q = $("src").value.trim(), out = $("transOut");
+  if (!q) return;
+  if ($("from").value === $("to").value) { out.textContent = q; return }
+  out.textContent = "Перевожу…";
+  try {
+    const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(q) + "&langpair=" + $("from").value + "|" + $("to").value;
+    const d = await (await fetch(url)).json();
+    if (Number(d.responseStatus) !== 200) throw 1;
+    out.textContent = d.responseData.translatedText;
+  } catch { out.textContent = "Не получилось перевести. Проверьте интернет или попробуйте позже." }
+};
+
+/* Сканер QR */
+let scanned = "";
+const show = t => { scanned = t; $("scanOut").textContent = t };
+$("camera").onclick = () => {
+  if (inTg && tg.isVersionAtLeast("6.4") && ["android","ios"].includes(tg.platform))
+    tg.showScanQrPopup({text: "Наведите камеру на QR-код"}, t => { show(t); tg.closeScanQrPopup(); return true });
+  else $("scanOut").textContent = "Камера работает в Telegram на телефоне. Здесь выберите картинку.";
+};
+$("file").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1000 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = img.width * k; c.height = img.height * k;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0, c.width, c.height);
+    const r = window.jsQR && jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+    if (r) show(r.data); else { scanned = ""; $("scanOut").textContent = "QR-код не найден" }
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+};
+$("copyScan").onclick = e => scanned && copy(scanned, e.target);
+
+/* Создание QR */
+$("doQr").onclick = () => {
+  const t = $("qrText").value.trim(), box = $("qr");
+  box.innerHTML = ""; if (!t) return;
+  try { new QRCode(box, {text: unescape(encodeURIComponent(t)), width: 220, height: 220, correctLevel: QRCode.CorrectLevel.L}) }
+  catch { box.textContent = "Не удалось создать QR. Попробуйте текст короче." }
+};
+
+/* Змейка */
+const ctx = $("snake").getContext("2d"), N = 16, S = 20;
+let snake, dir, next, food, score, timer, best = Number(load("best")) || 0;
+$("best").textContent = best;
+function newFood() {
+  do food = [Math.random() * N | 0, Math.random() * N | 0];
+  while (snake.some(p => p[0] === food[0] && p[1] === food[1]));
+}
+function draw() {
+  ctx.clearRect(0, 0, 320, 320);
+  ctx.fillStyle = "#ff4f7b"; ctx.beginPath(); ctx.arc(food[0]*S+10, food[1]*S+10, 8, 0, 7); ctx.fill();
+  snake.forEach((p, i) => { ctx.fillStyle = i ? "#3fbf5f" : "#a6ff7a"; ctx.fillRect(p[0]*S+1, p[1]*S+1, S-2, S-2) });
+}
+function step() {
+  dir = next;
+  const h = [snake[0][0] + dir[0], snake[0][1] + dir[1]];
+  const eat = h[0] === food[0] && h[1] === food[1];
+  const body = eat ? snake : snake.slice(0, -1);
+  if (h[0] < 0 || h[1] < 0 || h[0] >= N || h[1] >= N || body.some(p => p[0] === h[0] && p[1] === h[1])) return over();
+  snake = [h, ...body];
+  if (eat) {
+    $("score").textContent = ++score; buzz();
+    if (score > best) { best = score; save("best", best); $("best").textContent = best }
+    newFood();
+  }
+  draw();
+}
+function stopGame() { clearInterval(timer); timer = null }
+function over() {
+  stopGame();
+  ctx.fillStyle = "#000a"; ctx.fillRect(0, 0, 320, 320);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Игра окончена: " + score, 160, 168);
+  $("startGame").textContent = "Ещё раз";
+}
+$("startGame").onclick = () => {
+  stopGame();
+  snake = [[8,8],[7,8],[6,8]]; dir = next = [1,0]; score = 0; $("score").textContent = 0;
+  newFood(); draw(); timer = setInterval(step, 140);
+};
+function turn(x, y) { if (dir && !(x === -dir[0] && y === -dir[1])) next = [x, y] }
+document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => turn(...b.dataset.d.split(",").map(Number)));
+let sx, sy;
+$("snake").addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY });
+$("snake").addEventListener("pointerup", e => {
+  const x = e.clientX - sx, y = e.clientY - sy;
+  if (Math.max(Math.abs(x), Math.abs(y)) < 15) return;
+  Math.abs(x) > Math.abs(y) ? turn(Math.sign(x), 0) : turn(0, Math.sign(y));
+});
+addEventListener("keydown", e => {
+  const m = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if (m && timer) { e.preventDefault(); turn(...m) }
+});
+
+/* Пароли */
+function password() {
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*?";
+  const limit = 4294967296 - 4294967296 % a.length, one = new Uint32Array(1);
+  let p = "";
+  while (p.length < +$("len").value) { crypto.getRandomValues(one); if (one[0] < limit) p += a[one[0] % a.length] }
+  $("passOut").textContent = p;
+}
+$("len").oninput = () => { $("lenVal").textContent = $("len").value; password() };
+$("doPass").onclick = password;
+$("copyPass").onclick = e => copy($("passOut").textContent, e.target);
+password();
+
+/* Заметки */
+$("note").value = load("note") || "";
+$("note").oninput = () => save("note", $("note").value);
+
+/* Удача */
+const pick = a => { $("luckOut").textContent = a[Math.random() * a.length | 0]; buzz() };
+$("dice").onclick = () => pick(["⚀ 1","⚁ 2","⚂ 3","⚃ 4","⚄ 5","⚅ 6"]);
+$("coin").onclick = () => pick(["🦅 Орёл","🪙 Решка"]);
+$("ball").onclick = () => pick(["✅ Да","❌ Нет","🤔 Может быть","⏳ Позже"]);
+</script>
 </body>
 </html>
+
